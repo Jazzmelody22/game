@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>가위 바위 보</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 30px;
+      letter-spacing: 4px;
+      color: #e94560;
+    }
+
+    .scoreboard {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 40px;
+    }
+
+    .score-box {
+      text-align: center;
+      background: #16213e;
+      border-radius: 12px;
+      padding: 16px 32px;
+      min-width: 120px;
+    }
+
+    .score-box .label {
+      font-size: 0.85rem;
+      color: #aaa;
+      margin-bottom: 6px;
+      letter-spacing: 2px;
+    }
+
+    .score-box .value {
+      font-size: 2.4rem;
+      font-weight: bold;
+    }
+
+    #player-score .value { color: #4fc3f7; }
+    #computer-score .value { color: #ef5350; }
+    #draw-score .value { color: #aaa; }
+
+    .arena {
+      display: flex;
+      align-items: center;
+      gap: 60px;
+      margin-bottom: 36px;
+    }
+
+    .side {
+      text-align: center;
+    }
+
+    .side .name {
+      font-size: 0.9rem;
+      color: #aaa;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+
+    .character-wrap {
+      position: relative;
+      width: 140px;
+      height: 140px;
+    }
+
+    .hand {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 3px solid #0f3460;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      object-fit: cover;
+      display: block;
+      background: #16213e;
+    }
+
+    .hand.win  { border-color: #4fc3f7; box-shadow: 0 0 20px #4fc3f7aa; }
+    .hand.lose { border-color: #ef5350; box-shadow: 0 0 20px #ef5350aa; }
+    .hand.draw { border-color: #aaa;    box-shadow: 0 0 10px #aaaaaa66; }
+
+    .choice-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      font-size: 2rem;
+      width: 52px;
+      height: 52px;
+      background: #1a1a2e;
+      border-radius: 50%;
+      border: 2px solid #0f3460;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vs {
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #e94560;
+    }
+
+    #result-text {
+      font-size: 1.6rem;
+      font-weight: bold;
+      height: 2rem;
+      margin-bottom: 32px;
+      letter-spacing: 2px;
+      transition: opacity 0.2s;
+    }
+
+    .result-win  { color: #4fc3f7; }
+    .result-lose { color: #ef5350; }
+    .result-draw { color: #aaa; }
+
+    .buttons {
+      display: flex;
+      gap: 20px;
+    }
+
+    .btn {
+      font-size: 3rem;
+      width: 90px;
+      height: 90px;
+      border: none;
+      border-radius: 50%;
+      background: #16213e;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      border: 3px solid #0f3460;
+    }
+
+    .btn:hover {
+      transform: scale(1.15);
+      background: #0f3460;
+      border-color: #e94560;
+    }
+
+    .btn:active { transform: scale(0.95); }
+
+    .btn-label {
+      font-size: 0.75rem;
+      color: #aaa;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    .btn-wrap { text-align: center; }
+
+    #reset-btn {
+      margin-top: 36px;
+      padding: 10px 28px;
+      border: 2px solid #e94560;
+      background: transparent;
+      color: #e94560;
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    #reset-btn:hover {
+      background: #e94560;
+      color: #fff;
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .mode-btn {
+      padding: 10px 28px;
+      border: 2px solid #0f3460;
+      background: transparent;
+      color: #aaa;
+      font-size: 1rem;
+      letter-spacing: 2px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      border-color: #e94560;
+      background: #e94560;
+      color: #fff;
+    }
+
+    .mode-btn:not(.active):hover {
+      border-color: #e94560;
+      color: #e94560;
+    }
+
+    #phase-info {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    #phase-text {
+      font-size: 0.85rem;
+      color: #aaa;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    #attacker-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      min-height: 32px;
+    }
+
+    .attack-crown {
+      font-size: 1.4rem;
+      animation: crownPulse 0.8s ease infinite alternate;
+    }
+
+    @keyframes crownPulse {
+      from { transform: scale(1); }
+      to   { transform: scale(1.2); }
+    }
+
+    .attacker-jazz { color: #4fc3f7; }
+    .attacker-rui  { color: #ef5350; }
+
+    #fireworks-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      display: none;
+      z-index: 100;
+    }
+
+    #celebration-banner {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: linear-gradient(135deg, #e94560, #f7b731);
+      color: #fff;
+      font-size: 2rem;
+      font-weight: bold;
+      letter-spacing: 3px;
+      padding: 22px 48px;
+      border-radius: 20px;
+      z-index: 200;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 0 40px #f7b731aa;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+
+    #celebration-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .character-wrap.celebrate {
+      animation: bounce 0.5s ease infinite alternate;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-16px); }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>✊ 가위 바위 보 ✌️</h1>
+
+  <div class="mode-toggle">
+    <button id="btn-rps" class="mode-btn active" onclick="switchMode('rps')">가위바위보</button>
+    <button id="btn-mjp" class="mode-btn"        onclick="switchMode('mukjjippa')">묵찌빠</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-box" id="player-score">
+      <div class="label">Jazz</div>
+      <div class="value" id="p-val">0</div>
+    </div>
+    <div class="score-box" id="draw-score">
+      <div class="label">무승부</div>
+      <div class="value" id="d-val">0</div>
+    </div>
+    <div class="score-box" id="computer-score">
+      <div class="label">Rui</div>
+      <div class="value" id="c-val">0</div>
+    </div>
+  </div>
+
+  <div id="phase-info" style="display:none">
+    <div id="phase-text"></div>
+    <div id="attacker-indicator"></div>
+  </div>
+
+  <div id="celebration-banner"></div>
+
+  <div class="arena">
+    <div class="side">
+      <div class="name">Jazz</div>
+      <div class="character-wrap">
+        <img class="hand" id="player-hand" src="Jazz1.jpg" alt="Jazz" />
+        <div class="choice-badge" id="player-badge">🤔</div>
+      </div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="side">
+      <div class="name">Rui</div>
+      <div class="character-wrap">
+        <img class="hand" id="computer-hand" src="Rui.png" alt="Rui" />
+        <div class="choice-badge" id="computer-badge">🤔</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-text"></div>
+
+  <div class="buttons">
+    <div class="btn-wrap">
+      <button class="btn" onclick="play('scissors')">✌️</button>
+      <div class="btn-label">가위</div>
+    </div>
+    <div class="btn-wrap">
+      <button class="btn" onclick="play('rock')">✊</button>
+      <div class="btn-label">바위</div>
+    </div>
+    <div class="btn-wrap">
+      <button class="btn" onclick="play('paper')">🖐️</button>
+      <div class="btn-label">보</div>
+    </div>
+  </div>
+
+  <button id="reset-btn" onclick="resetScore()">점수 초기화</button>
+
+  <canvas id="fireworks-canvas"></canvas>
+
+  <script>
+    const EMOJI   = { rock: '✊', scissors: '✌️', paper: '🖐️' };
+    const CHOICES = ['rock', 'scissors', 'paper'];
+    const BEATS   = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+
+    let scores   = { player: 0, computer: 0, draw: 0 };
+    let gameMode = 'rps';
+    let muk      = { phase: 'rps', attacker: null };
+
+    /* ── 폭죽 ── */
+    const COLORS = ['#ff6b6b','#4fc3f7','#ffd93d','#6bcb77','#ff922b','#cc5de8','#ffffff'];
+    let fireworkParticles = [];
+    let fireworkAnimId = null;
+    let burstScheduled = 0;
+
+    function createBurst(cx, cy) {
+      const count = 70;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 / count) * i + Math.random() * 0.2;
+        const speed = 2.5 + Math.random() * 4.5;
+        fireworkParticles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          size: 3 + Math.random() * 3,
+          decay: 0.013 + Math.random() * 0.01
+        });
+      }
+    }
+
+    function launchFireworks(avatarId) {
+      const canvas = document.getElementById('fireworks-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.style.display = 'block';
+
+      const rect = document.getElementById(avatarId).getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top  + rect.height / 2;
+
+      fireworkParticles = [];
+      burstScheduled = 0;
+
+      const totalBursts = 10;
+      const spread = 130;
+
+      function scheduleBurst() {
+        const bx = cx + (Math.random() - 0.5) * spread;
+        const by = cy + (Math.random() - 0.5) * spread - 30;
+        createBurst(bx, by);
+        burstScheduled++;
+        if (burstScheduled < totalBursts) setTimeout(scheduleBurst, 280);
+      }
+      scheduleBurst();
+
+      if (fireworkAnimId) cancelAnimationFrame(fireworkAnimId);
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+          const p = fireworkParticles[i];
+          p.x  += p.vx;
+          p.y  += p.vy;
+          p.vy += 0.09;
+          p.vx *= 0.99;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) { fireworkParticles.splice(i, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (fireworkParticles.length > 0 || burstScheduled < totalBursts) {
+          fireworkAnimId = requestAnimationFrame(animate);
+        } else {
+          canvas.style.display = 'none';
+        }
+      }
+      animate();
+    }
+
+    function showCelebration(name, avatarId) {
+      const banner = document.getElementById('celebration-banner');
+      banner.textContent = `🎉 ${name} 3연승! 🎉`;
+      banner.classList.add('show');
+
+      const wrap = document.getElementById(avatarId).closest('.character-wrap');
+      wrap.classList.add('celebrate');
+
+      launchFireworks(avatarId);
+
+      setTimeout(() => {
+        banner.classList.remove('show');
+        wrap.classList.remove('celebrate');
+      }, 2500);
+    }
+
+    /* ── 모드 전환 ── */
+    function switchMode(mode) {
+      gameMode = mode;
+      muk = { phase: 'rps', attacker: null };
+
+      document.getElementById('btn-rps').classList.toggle('active', mode === 'rps');
+      document.getElementById('btn-mjp').classList.toggle('active', mode === 'mukjjippa');
+      document.getElementById('phase-info').style.display = mode === 'mukjjippa' ? 'block' : 'none';
+
+      clearHandState();
+      document.getElementById('result-text').textContent = '';
+
+      if (mode === 'mukjjippa') updatePhaseUI();
+    }
+
+    function updatePhaseUI() {
+      const phaseText = document.getElementById('phase-text');
+      const attackerEl = document.getElementById('attacker-indicator');
+
+      if (muk.phase === 'rps') {
+        phaseText.textContent = '▶ 가위바위보로 공격권 결정';
+        attackerEl.innerHTML  = '';
+      } else {
+        phaseText.textContent = '▶ 묵찌빠 — 같은 걸 내면 공격자 승리!';
+        const isPlayer = muk.attacker === 'player';
+        attackerEl.innerHTML = `
+          <span class="attack-crown">👑</span>
+          <span class="${isPlayer ? 'attacker-jazz' : 'attacker-rui'}">
+            ${isPlayer ? 'Jazz' : 'Rui'} 공격권
+          </span>`;
+      }
+    }
+
+    /* ── 게임 로직 ── */
+    function play(playerChoice) {
+      if (gameMode === 'mukjjippa') { playMukjjippa(playerChoice); return; }
+      playRPS(playerChoice);
+    }
+
+    function rpsJudge(a, b) {
+      if (a === b) return 'draw';
+      return BEATS[a] === b ? 'a' : 'b';
+    }
+
+    function applyHandResult(pClass, cClass, msg, msgClass) {
+      const playerHand   = document.getElementById('player-hand');
+      const computerHand = document.getElementById('computer-hand');
+      const resultText   = document.getElementById('result-text');
+      playerHand.className   = 'hand';
+      computerHand.className = 'hand';
+      playerHand.classList.add(pClass);
+      computerHand.classList.add(cClass);
+      resultText.textContent = msg;
+      resultText.className   = msgClass;
+    }
+
+    function setBadges(p, c) {
+      document.getElementById('player-badge').textContent  = EMOJI[p];
+      document.getElementById('computer-badge').textContent = EMOJI[c];
+    }
+
+    function addScore(winner) {
+      if (winner === 'player' || winner === 'computer' || winner === 'draw') {
+        scores[winner]++;
+        document.getElementById('p-val').textContent = scores.player;
+        document.getElementById('c-val').textContent = scores.computer;
+        document.getElementById('d-val').textContent = scores.draw;
+        if (winner === 'player'   && scores.player   % 3 === 0) showCelebration('Jazz', 'player-hand');
+        if (winner === 'computer' && scores.computer % 3 === 0) showCelebration('Rui',  'computer-hand');
+      }
+    }
+
+    function playRPS(playerChoice) {
+      const computerChoice = CHOICES[Math.floor(Math.random() * 3)];
+      setBadges(playerChoice, computerChoice);
+
+      const judge = rpsJudge(playerChoice, computerChoice);
+      if (judge === 'draw') {
+        applyHandResult('draw', 'draw', '무승부!', 'result-draw');
+        addScore('draw');
+      } else if (judge === 'a') {
+        applyHandResult('win', 'lose', '내가 이겼다! 🎉', 'result-win');
+        addScore('player');
+      } else {
+        applyHandResult('lose', 'win', '컴퓨터가 이겼다... 😢', 'result-lose');
+        addScore('computer');
+      }
+    }
+
+    function playMukjjippa(playerChoice) {
+      const computerChoice = CHOICES[Math.floor(Math.random() * 3)];
+      setBadges(playerChoice, computerChoice);
+
+      if (muk.phase === 'rps') {
+        const judge = rpsJudge(playerChoice, computerChoice);
+        if (judge === 'draw') {
+          applyHandResult('draw', 'draw', '무승부! 다시 가위바위보!', 'result-draw');
+        } else {
+          muk.attacker = judge === 'a' ? 'player' : 'computer';
+          muk.phase = 'main';
+          const name = muk.attacker === 'player' ? 'Jazz' : 'Rui';
+          const pC = muk.attacker === 'player' ? 'win' : 'lose';
+          const cC = muk.attacker === 'computer' ? 'win' : 'lose';
+          applyHandResult(pC, cC, `👑 ${name} 공격권 획득!`, muk.attacker === 'player' ? 'result-win' : 'result-lose');
+          updatePhaseUI();
+        }
+        return;
+      }
+
+      /* 묵찌빠 메인 단계 */
+      if (playerChoice === computerChoice) {
+        const winner = muk.attacker;
+        const name   = winner === 'player' ? 'Jazz' : 'Rui';
+        const pC = winner === 'player' ? 'win' : 'lose';
+        const cC = winner === 'computer' ? 'win' : 'lose';
+        applyHandResult(pC, cC, `🎉 ${name} 묵찌빠 승리!`, winner === 'player' ? 'result-win' : 'result-lose');
+        addScore(winner);
+        muk = { phase: 'rps', attacker: null };
+        updatePhaseUI();
+      } else {
+        const judge = rpsJudge(playerChoice, computerChoice);
+        const newAttacker = judge === 'a' ? 'player' : 'computer';
+        muk.attacker = newAttacker;
+        const name = newAttacker === 'player' ? 'Jazz' : 'Rui';
+        const pC = newAttacker === 'player' ? 'win' : 'lose';
+        const cC = newAttacker === 'computer' ? 'win' : 'lose';
+        applyHandResult(pC, cC, `👑 공격권 → ${name}!`, newAttacker === 'player' ? 'result-win' : 'result-lose');
+        updatePhaseUI();
+      }
+    }
+
+    function clearHandState() {
+      const playerHand   = document.getElementById('player-hand');
+      const computerHand = document.getElementById('computer-hand');
+      playerHand.className   = 'hand';
+      computerHand.className = 'hand';
+      document.getElementById('player-badge').textContent   = '🤔';
+      document.getElementById('computer-badge').textContent = '🤔';
+    }
+
+    function resetScore() {
+      scores = { player: 0, computer: 0, draw: 0 };
+      muk    = { phase: 'rps', attacker: null };
+      document.getElementById('p-val').textContent = 0;
+      document.getElementById('c-val').textContent = 0;
+      document.getElementById('d-val').textContent = 0;
+      clearHandState();
+      document.getElementById('result-text').textContent = '';
+      if (gameMode === 'mukjjippa') updatePhaseUI();
+    }
+  </script>
+</body>
+</html>
